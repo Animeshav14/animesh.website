@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { routes } from '../routes';
 import { person } from '../content.js';
 import { toggleTheme } from '../theme.js';
 
@@ -16,29 +16,26 @@ function matches(query, text) {
 }
 
 export default function CommandPalette({ open, setOpen }) {
-  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [flash, setFlash] = useState('');
   const inputRef = useRef(null);
   const returnFocus = useRef(null);
 
-  const go = (hash) => {
-    navigate({ pathname: '/', hash });
-  };
-
   const commands = useMemo(() => {
     return [
-      { group: 'Go to', label: 'Research', run: () => go('#research') },
-      { group: 'Go to', label: 'Experience', run: () => go('#experience') },
-      { group: 'Go to', label: 'Education', run: () => go('#education') },
-      { group: 'Go to', label: 'Leadership', run: () => go('#leadership') },
-      { group: 'Go to', label: 'Projects', run: () => go('#projects') },
-      { group: 'Go to', label: 'Writing', run: () => navigate('/writing') },
-      { group: 'Go to', label: 'News', run: () => go('#news') },
-      { group: 'Go to', label: 'Skills', run: () => go('#skills') },
-      { group: 'Go to', label: 'Contact', run: () => go('#contact') },
-      { group: 'Open', label: 'CV (PDF)', hint: 'new tab', run: () => window.open(person.cv, '_blank', 'noopener') },
+      ...Object.entries(routes).map(([href, [, title]]) => ({
+        group: 'Go to',
+        label: href === '/' ? 'Home' : title,
+        run: () => location.assign(href),
+      })),
+      { group: 'Go to', label: 'Contact', run: () => location.assign('#contact') },
+      {
+        group: 'Open',
+        label: 'CV (PDF)',
+        hint: 'new tab',
+        run: () => window.open(person.cv, '_blank', 'noopener'),
+      },
       {
         group: 'Open',
         label: 'Copy email address',
@@ -53,7 +50,12 @@ export default function CommandPalette({ open, setOpen }) {
           }
         },
       },
-      { group: 'Open', label: 'GitHub', hint: 'github.com/Animeshav14', run: () => window.open(person.github, '_blank', 'noopener') },
+      {
+        group: 'Open',
+        label: 'GitHub',
+        hint: 'github.com/Animeshav14',
+        run: () => window.open(person.github, '_blank', 'noopener'),
+      },
       { group: 'Open', label: 'LinkedIn', run: () => window.open(person.linkedin, '_blank', 'noopener') },
       { group: 'Settings', label: 'Switch light / dark', run: () => toggleTheme() },
     ];
@@ -86,6 +88,9 @@ export default function CommandPalette({ open, setOpen }) {
 
   useEffect(() => setActive(0), [query]);
 
+  useEffect(() => {
+    if (open) document.getElementById('cmd-' + active)?.scrollIntoView({ block: 'nearest' });
+  }, [active, open]);
   if (!open) return null;
 
   const run = (c) => {
@@ -129,6 +134,7 @@ export default function CommandPalette({ open, setOpen }) {
           className="palette-input"
           type="text"
           role="combobox"
+          aria-label="Search commands"
           aria-expanded="true"
           aria-controls="palette-list"
           aria-activedescendant={shown[active] ? `cmd-${active}` : undefined}
@@ -138,7 +144,7 @@ export default function CommandPalette({ open, setOpen }) {
           spellCheck="false"
           autoComplete="off"
         />
-        <ul id="palette-list" className="palette-list" role="listbox">
+        <ul id="palette-list" className="palette-list" role="listbox" aria-label="Commands">
           {shown.map((c, i) => {
             const head = c.group !== lastGroup ? c.group : null;
             lastGroup = c.group;
@@ -163,10 +169,14 @@ export default function CommandPalette({ open, setOpen }) {
               </React.Fragment>
             );
           })}
-          {shown.length === 0 && <li className="palette-empty">Nothing by that name. Try “cv” or “research”.</li>}
+          {shown.length === 0 && (
+            <li className="palette-empty" role="option" aria-disabled="true" aria-selected="false">
+              Nothing by that name. Try “cv” or “research”.
+            </li>
+          )}
         </ul>
         <div className="palette-foot">
-          <span>{flash || '↑↓ to move · Enter to open · Esc to close'}</span>
+          <span role="status">{flash || '↑↓ to move · Enter to open · Esc to close'}</span>
         </div>
       </div>
     </div>
