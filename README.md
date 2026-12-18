@@ -1,53 +1,52 @@
 # Animesh Shrestha
 
-Source for my personal site. It has my research, experience, education, projects, writing, and CV.
+Personal academic site for [Animesh Shrestha](https://www.animeshshrestha.com). React 18, Vite 5, plain CSS and self-hosted STIX Two Text and Math. The site generates static HTML for each page and hydrates interactive components in the browser. Native links give each page an independent entry point. There is no database, tracking script or browser request to FRED.
 
-Live site: https://www.animeshshrestha.com
+## Local development
 
-## Development
+Use a recent Node release with npm. The tests were run on Node 26.13.0. Node 22.12+ supports the module features used here.
 
-```bash
-npm install
-npm run dev       # localhost:5173
-npm run build     # writes dist/
-npm run preview   # serves dist/
+```sh
+npm ci
+npm run dev
 ```
 
-## Structure
+Open http://localhost:5173. On this Mac, if the shell cannot find npm, run the following first.
 
-```text
-src/content.js        all site text: research, experience, education, projects, writing, news
-src/data/             the Treasury spread series used by the charts
-src/components/       page sections, the charts, the command menu
-src/index.css         the whole stylesheet; colors, type, and spacing are variables at the top
-public/assets/        CV, portrait, research poster
+```sh
+export PATH="$HOME/.local/node/bin:$PATH"
 ```
 
-To update the site, edit `src/content.js`. To update the CV, replace `public/assets/Animesh_CV.pdf` and keep the file name. The site links to that path, and `/cv` serves the same file.
+For the production build and preview, run these commands from the project root.
 
-## Stack
+```sh
+npm run lint
+npm test
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
 
-- React 18 and React Router
-- Vite
-- Plain CSS, no framework
-- STIX Two Text and STIX Two Math, self-hosted via Fontsource
+With preview running, use another terminal for `npm run qa`. It uses Playwright with installed Google Chrome. To use a different Chromium binary set `CHROME_PATH` to its absolute path. Set `PREVIEW_URL` to override the default http://127.0.0.1:4173. Screenshots and a list of external URLs go to the ignored `review/after/` folder. The script checks document structure, direct links, redirects, native history, keyboard, touch, themes, static reading and axe-core results. It does not visit the external URLs. Check those separately without logging into any service.
 
-There are no animation or UI libraries. The interactive parts are the charts, the command menu, and the theme toggle.
+## Editing
 
-## The line under my name
+- **Research** — Add a record to `studies` in `src/content.js`. Use a permanent slug, role, context, optional mentor, question, method, contribution and public material links. Add a matching section component in `src/pages/Study.jsx` and register it in `sections`. The first three records appear on the homepage. The route, command menu, metadata and sitemap are generated automatically. Add a mapping to `legacy` if moving an old fragment.
+- **Writing** — Keep `writing` newest first. Add a title, venue, verified date label in `when`, summary, link in `href` and format in `kind`. Use `presentations` for talks. Keep the existing memo entry with venue `Research memo` for the chart links.
+- **Local articles** — For a reviewed note, create `src/writing/my-slug.md` and set the corresponding entry’s href to `/writing/my-slug`. Use lowercase letters, numerals and hyphens. The page supplies the title. Start sections with `##`. Use Markdown footnotes, fenced code, tables and a references section. Inline MathML and HTML figure/figcaption elements are supported. Include alt text, width and height for images. Markdown is trusted local HTML, so never pass external submissions to the renderer. Only listed notes are bundled. Restart Vite after editing the index. Keep unpublished materials outside the repository.
+- **Biography** — Edit `src/pages/Home.jsx`, `src/pages/About.jsx` and the shared records in `src/content.js`. The old content inventory in `archive/content-2026.js` is excluded from the site. Verify any details before restoring them.
+- **CV** — Replace `public/assets/Animesh_CV.pdf` with a public-safe copy at that same path. Both the direct PDF and `/cv` will work. The portrait and poster keep their original paths.
+- **Design** — Shared tokens and print rules live in `src/index.css`. The system theme determines first paint, with light as fallback. The toggle saves an explicit choice locally. Ctrl or Command plus K opens the command menu. The original social image, favicon and `npm run og` generator remain available. The social image uses the historical chart. The generator requires the Playwright browser installed by `npx playwright install chromium` or an existing CDP_URL.
 
-The chart across the top of the home page is the 10-year minus 3-month Treasury spread, monthly from 1962 to 2025. Months where it was negative are filled in the accent blue. NBER recessions are shaded. The data are FRED series (GS10, TB3MS, USREC) from my [recession-nowcasting](https://github.com/Animeshav14/recession-nowcasting) project, converted to a small array in `src/data/yieldSpread.js`.
+## Economic data
 
-`Horizon.jsx` draws it as one SVG path, stretched to the window width with `preserveAspectRatio="none"` and a non-scaling stroke, so it stays a hairline at any size. The large number beside my name shows the latest month; hovering, dragging on a phone, or focusing the chart and using the arrow keys changes it to the month under the cursor, and it turns blue when the curve is inverted. The same data drives the chart in the research section (`SpreadChart.jsx`), the thin line at the foot of every page, and the link-preview image, `public/og.png`, which `npm run og` regenerates (`scripts/og.mjs`, Playwright). The favicon is a hand-drawn sketch of it.
+Run `npm run refresh` to download [GS10](https://fred.stlouisfed.org/series/GS10), [TB3MS](https://fred.stlouisfed.org/series/TB3MS) and [USREC](https://fred.stlouisfed.org/series/USREC). For an offline refresh, pass a directory of those three official CSV files with `npm run refresh -- /path/to/csvs`. The script takes the last common observation, checks continuity, validates the plot range and writes `src/data/display.json` and `public/trace.svg`. Inspect the diff, run the tests and rebuild. Review historical revisions before changing the snapshot assertions. Never overwrite `src/data/yieldSpread.js`, which reproduces the original January 1962 to October 2025 figure.
 
-The other research entries carry something from the work itself instead of an illustration: the Fisher and EKS index formulas, the dates of U.S. free trade agreements with the event-study form, and the census poster. Three of the four projects are set beside the equation they run on.
+The DiD model is in `src/data/did.js`. The ten-period example uses independent normal group-mean errors, equal period weights and a constant effect. The estimated untreated post path is the comparison outcome plus the mean pre-policy gap. Its average difference from treated outcomes is exactly the DiD estimate. A differential slope introduces five times that slope in bias because the two window midpoints are five periods apart for any permitted intervention date. No staggered-treatment estimator runs in the simulator.
 
-## Other details
+## Build and search
 
-- Ctrl+K (⌘K on a Mac), or the "Command menu" button in the footer, opens a menu for jumping to sections, opening the CV, or copying my email.
-- The site is black by default; the toggle switches to a paper-colored light theme. The choice is saved in `localStorage` and applied before first paint.
-- With reduced motion on, the line's draw-in and the smooth scrolling are turned off.
+`src/routes.js` defines the page map. Vite compiles the client and a temporary server bundle. `scripts/render.mjs` writes HTML, the sitemap and robots.txt to `dist/`. The shared page metadata include canonical www URLs, Open Graph, Twitter cards, Person data and WebPage or Article schema. Vercel clean URLs map nested paths to HTML. The legacy /blogs redirect and /cv rewrite are retained. The build commands do not deploy.
 
-## Deployment
+After a separately approved release, verify the www property in Google Search Console if needed, submit `https://www.animeshshrestha.com/sitemap.xml`, inspect the homepage and sample nested pages, and check the selected canonicals. Verify the apex redirect, PDFs and 404 on the actual host. No domain configuration or Search Console changes were made.
 
-Hosted on Vercel. `vercel.json` rewrites every path to `index.html`, so client-side routes like `/writing` load when opened directly. `/blogs`, the old address of the writing page, redirects there permanently.
+See [DESIGN.md](DESIGN.md) for the baseline, checks and open factual questions.
