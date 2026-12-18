@@ -1,67 +1,46 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { person } from '../content.js';
-import { currentTheme, toggleTheme } from '../theme.js';
+import { useState, useEffect } from 'react';
+import { person, navigation } from '../content';
+import { currentTheme, toggleTheme } from '../theme';
 
-const sections = [
-  ['Research', 'research'],
-  ['Experience', 'experience'],
-  ['Education', 'education'],
-  ['Projects', 'projects'],
-  ['News', 'news'],
-  ['Contact', 'contact'],
-];
-
-export default function Navigation({ openPalette }) {
-  const { pathname } = useLocation();
-  const [theme, setTheme] = useState('dark');
-
+export default function Navigation({ path }) {
+  const [theme, setTheme] = useState('light');
   useEffect(() => {
-    setTheme(currentTheme());
-    const onChange = () => setTheme(currentTheme());
-    window.addEventListener('themechange', onChange);
-    return () => window.removeEventListener('themechange', onChange);
+    const update = () => setTheme(currentTheme());
+    update();
+    window.addEventListener('themechange', update);
+    return () => window.removeEventListener('themechange', update);
   }, []);
-
   return (
-    <header className="masthead">
-      <a className="skip" href="#main">
-        Skip to content
+    <header className="frame mast">
+      <a className="brand" href="/">
+        {person.name}
       </a>
-      <div className="frame masthead-inner">
-        <Link to="/" className="wordmark" aria-label="Animesh Shrestha, home">
-          Animesh Shrestha
-        </Link>
-        <nav className="nav" aria-label="Sections">
-          {sections.map(([label, id]) => (
-            <Link key={id} to={{ pathname: '/', hash: `#${id}` }}>
+      <nav aria-label="Main">
+        {navigation.map((label) => {
+          const href = '/' + label.toLowerCase();
+          return (
+            <a
+              key={href}
+              href={href}
+              aria-current={path === href ? 'page' : path.startsWith(href + '/') ? 'true' : undefined}
+            >
               {label}
-            </Link>
-          ))}
-          <Link to="/writing" aria-current={pathname === '/writing' ? 'page' : undefined}>
-            Writing
-          </Link>
-          <a className="nav-cv" href={person.cv} target="_blank" rel="noopener">
-            CV<span className="nav-cv-meta">PDF</span>
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-        </nav>
-        <div className="masthead-tools">
-          <a className="tools-cv" href={person.cv} target="_blank" rel="noopener">
-            CV
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-          <button
-            type="button"
-            className="theme-toggle"
-            onClick={() => setTheme(toggleTheme())}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          >
-            <span className="theme-glyph" aria-hidden="true" />
-            {theme === 'dark' ? 'Light' : 'Dark'}
-          </button>
-        </div>
-      </div>
+            </a>
+          );
+        })}
+      </nav>
+      <a className="cv" href={person.cv} aria-label="CV (PDF)">
+        CV <span aria-hidden="true">↗</span>
+      </a>
+      <button
+        className="theme"
+        onClick={toggleTheme}
+        aria-label={'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' theme'}
+      >
+        <span aria-hidden="true">◐</span>
+        <span className="to-dark">Dark</span>
+        <span className="to-light">Light</span>
+      </button>
     </header>
   );
 }
